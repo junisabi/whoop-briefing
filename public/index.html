@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Briefing">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Briefing</title>
+<style>
+  :root {
+    --bg: #0b0d0c; --card: #151917; --line: #232a27; --text: #eef2ef; --mute: #8b958f;
+    --green: #2fd67b; --yellow: #f2c94c; --red: #ff5a5f; --blue: #6aa8ff;
+    --r: 18px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 28px);
+    max-width: 560px; margin: 0 auto;
+  }
+  header { display: flex; justify-content: space-between; align-items: baseline; margin: 4px 2px 18px; }
+  h1 { font-size: 30px; letter-spacing: -0.02em; margin: 0; font-weight: 750; }
+  .date { color: var(--mute); font-size: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; margin-bottom: 14px; }
+  .kicker { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); margin-bottom: 8px; display: flex; justify-content: space-between; }
+  .hero { display: flex; gap: 16px; align-items: center; }
+  .ring { width: 92px; height: 92px; flex: none; }
+  .hero h2 { font-size: 20px; margin: 0 0 4px; line-height: 1.25; }
+  .hero p { margin: 0; color: var(--mute); font-size: 15px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+  .m { background: #0f1211; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .m .l { font-size: 12px; color: var(--mute); }
+  .m .v { font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .m .a { font-size: 12px; color: var(--mute); }
+  .up { color: var(--green); } .down { color: var(--red); }
+  .tip { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: rgba(106,168,255,.08); border: 1px solid rgba(106,168,255,.25); font-size: 15px; }
+  .advice { margin-top: 14px; font-size: 15px; }
+  .chart-title { display: flex; justify-content: space-between; align-items: baseline; }
+  .chart-title b { font-size: 16px; }
+  .legend { font-size: 12px; color: var(--mute); display: flex; gap: 10px; }
+  .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
+  svg text { fill: var(--mute); font-size: 10px; font-family: inherit; }
+  button, .btn {
+    appearance: none; border: 0; border-radius: 14px; padding: 14px 16px; width: 100%;
+    font: 600 16px/1 inherit; color: #06120b; background: var(--green); cursor: pointer; text-align: center; text-decoration: none; display: block;
+  }
+  button.ghost { background: #1d2320; color: var(--text); border: 1px solid var(--line); }
+  button:disabled { opacity: .5; }
+  .row { display: flex; gap: 10px; margin-top: 10px; }
+  .row > * { flex: 1; }
+  input { width: 100%; padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: #0f1211; color: var(--text); font-size: 20px; letter-spacing: .2em; text-align: center; margin: 10px 0; }
+  .muted { color: var(--mute); font-size: 14px; }
+  .status { font-size: 14px; margin-top: 10px; color: var(--mute); min-height: 1.4em; }
+  .hidden { display: none !important; }
+  .steps { margin: 8px 0 0; padding-left: 20px; color: var(--mute); font-size: 14px; }
+  .steps li { margin: 4px 0; }
+  .skeleton { height: 160px; border-radius: var(--r); background: linear-gradient(90deg, #131715, #1a1f1c, #131715); background-size: 200% 100%; animation: sh 1.4s infinite; }
+  @keyframes sh { to { background-position: -200% 0; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Briefing</h1>
+  <span class="date" id="today"></span>
+</header>
+
+<!-- PIN -->
+<section id="pinView" class="card hidden">
+  <div class="kicker">Anmelden</div>
+  <p class="muted">Gib die PIN ein, die du in Netlify als <code>APP_PIN</code> gesetzt hast.</p>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••">
+  <button id="pinBtn">Weiter</button>
+  <div class="status" id="pinStatus"></div>
+</section>
+
+<!-- WHOOP verbinden -->
+<section id="connectView" class="card hidden">
+  <div class="kicker">WHOOP verbinden</div>
+  <p class="muted">Einmalig bei WHOOP anmelden. Danach holt die App deine Daten selbst – auch wenn dein Laptop aus ist.</p>
+  <button id="connectBtn">Mit WHOOP verbinden</button>
+  <div class="status" id="connectStatus"></div>
+</section>
+
+<main id="mainView" class="hidden">
+  <div id="loading"><div class="skeleton"></div></div>
+
+  <section id="morningCard" class="card hidden"></section>
+  <section id="eveningCard" class="card hidden"></section>
+
+  <section class="card" id="chartCard">
+    <div class="chart-title"><b>Recovery · 14 Tage</b><span class="legend"><span><i style="background:var(--green)"></i>≥67</span><span><i style="background:var(--yellow)"></i>34–66</span><span><i style="background:var(--red)"></i>≤33</span></span></div>
+    <svg id="recChart" viewBox="0 0 340 130" width="100%"></svg>
+  </section>
+  <section class="card">
+    <div class="chart-title"><b>Schlaf vs. Bedarf</b><span class="legend"><span><i style="background:var(--blue)"></i>Schlaf</span><span><i style="background:#3a423e"></i>Bedarf</span></span></div>
+    <svg id="sleepChart" viewBox="0 0 340 130" width="100%"></svg>
+  </section>
+  <section class="card">
+    <div class="chart-title"><b>HRV</b><span class="legend" id="hrvAvg"></span></div>
+    <svg id="hrvChart" viewBox="0 0 340 110" width="100%"></svg>
+  </section>
+
+  <section class="card" id="pushCard">
+    <div class="kicker"><span>Benachrichtigungen</span><span id="devices"></span></div>
+    <p class="muted" id="pushInfo">Morgens kommt das Briefing, sobald WHOOP deine Nacht ausgewertet hat. Abends um 21:17 Uhr kommt deine Bettzeit.</p>
+    <div id="installHint" class="hidden">
+      <p class="muted">Damit Push auf dem iPhone geht, muss die App auf dem Home-Bildschirm liegen:</p>
+      <ol class="steps"><li>Unten in Safari auf <b>Teilen</b> tippen</li><li><b>Zum Home-Bildschirm</b> wählen</li><li>Die App vom Home-Bildschirm öffnen und hier Push aktivieren</li></ol>
+    </div>
+    <button id="pushBtn" class="hidden">Push aktivieren</button>
+    <div class="row">
+      <button class="ghost" id="testMorning">Test: Morgen</button>
+      <button class="ghost" id="testEvening">Test: Abend</button>
+    </div>
+    <div class="status" id="pushStatus"></div>
+  </section>
+  <p class="muted" style="text-align:center">Daten von WHOOP · keine medizinische Beratung</p>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const show = (id, on = true) => $(id).classList.toggle('hidden', !on);
+let PIN = '';
+try { PIN = localStorage.getItem('pin') || ''; } catch {}
+
+$('today').textContent = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { ...opts, headers: { ...(opts.headers || {}), 'x-app-pin': PIN } });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401) { askPin('PIN stimmt nicht.'); throw new Error('pin'); }
+  if (!res.ok) throw new Error(data.error || `Fehler ${res.status}`);
+  return data;
+}
+
+function askPin(msg = '') {
+  show('pinView'); show('connectView', false); show('mainView', false);
+  $('pinStatus').textContent = msg;
+}
+$('pinBtn').onclick = () => {
+  PIN = $('pin').value.trim();
+  try { localStorage.setItem('pin', PIN); } catch {}
+  load();
+};
+$('pin').addEventListener('keydown', (e) => e.key === 'Enter' && $('pinBtn').click());
+$('connectBtn').onclick = () => { location.href = '/api/login?pin=' + encodeURIComponent(PIN); };
+
+const params = new URLSearchParams(location.search);
+if (params.get('error')) $('connectStatus').textContent = 'Verbindung fehlgeschlagen (' + params.get('error') + '). Bitte nochmal versuchen.';
+if (params.has('connected') || params.has('error')) history.replaceState(null, '', '/');
+
+const zoneColor = (r) => (r >= 67 ? 'var(--green)' : r >= 34 ? 'var(--yellow)' : 'var(--red)');
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const trendCls = (t) => (t === '↑' ? 'up' : t === '↓' ? 'down' : '');
+
+function ring(pct, color) {
+  const r = 40, c = 2 * Math.PI * r, off = c * (1 - Math.max(0, Math.min(100, pct)) / 100);
+  return `<svg class="ring" viewBox="0 0 92 92"><circle cx="46" cy="46" r="${r}" fill="none" stroke="#232a27" stroke-width="8"/>
+    <circle cx="46" cy="46" r="${r}" fill="none" stroke="${color}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 46 46)"/>
+    <text x="46" y="52" text-anchor="middle" style="fill:var(--text);font-size:20px;font-weight:700">${Math.round(pct)}%</text></svg>`;
+}
+
+function metrics(list) {
+  return `<div class="grid">${list.map((m) => `<div class="m"><div class="l">${esc(m.label)}</div>
+    <div class="v">${esc(m.value)} <span class="${trendCls(m.trend)}">${esc(m.trend)}</span></div>
+    ${m.avg ? `<div class="a">Ø 7 Tage: ${esc(m.avg)}</div>` : ''}</div>`).join('')}</div>`;
+}
+
+function renderMorning(b, rec) {
+  const el = $('morningCard');
+  if (!b.ready) {
+    el.innerHTML = `<div class="kicker">Morgen-Briefing</div><div class="hero"><div><h2>${esc(b.title)}</h2><p>${esc(b.body)}</p></div></div>`;
+  } else {
+    el.innerHTML = `<div class="kicker"><span>Morgen-Briefing</span><span>${esc(b.zone)}</span></div>
+      <div class="hero">${ring(rec, zoneColor(rec))}<div><h2>${esc(b.advice)}</h2></div></div>
+      ${metrics(b.metrics)}<div class="tip">💡 ${esc(b.tip)}</div>`;
+  }
+  show('morningCard');
+}
+
+function renderEvening(b) {
+  const el = $('eveningCard');
+  el.innerHTML = `<div class="kicker"><span>Abend-Vorschau</span><span>${b.bedtime ? '🌙 ' + esc(b.bedtime) : ''}</span></div>
+    <h2 style="margin:0;font-size:20px">${b.bedtime ? 'Heute ins Bett: ' + esc(b.bedtime) : 'Abend-Briefing'}</h2>
+    <div class="advice">${esc(b.advice)}</div>${metrics(b.metrics)}<div class="tip">💡 ${esc(b.tip)}</div>`;
+  show('eveningCard');
+}
+
+function axisLabels(h, W, pad, top) {
+  return h.map((d, i) => (i % 2 === h.length % 2 ? '' :
+    `<text x="${pad + (i + 0.5) * ((W - pad) / h.length)}" y="${top}" text-anchor="middle">${d.date.slice(8)}.${d.date.slice(5, 7)}</text>`)).join('');
+}
+
+function charts(h) {
+  const W = 340, pad = 24, n = h.length, bw = (W - pad) / n;
+  // Recovery
+  $('recChart').innerHTML = [0, 33, 67, 100].map((v) => `<line x1="${pad}" x2="${W}" y1="${110 - v}" y2="${110 - v}" stroke="#232a27"/><text x="0" y="${113 - v}">${v}</text>`).join('') +
+    h.map((d, i) => `<rect x="${pad + i * bw + 3}" y="${110 - d.recovery}" width="${bw - 6}" height="${d.recovery}" rx="3" fill="${zoneColor(d.recovery)}"/>`).join('') +
+    axisLabels(h, W, pad, 125);
+  // Schlaf
+  const max = Math.max(10, ...h.map((d) => Math.max(d.sleepH || 0, d.needH || 0)));
+  const y = (v) => 110 - (v / max) * 100;
+  $('sleepChart').innerHTML = [0, 4, 8].map((v) => `<line x1="${pad}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#232a27"/><text x="0" y="${y(v) + 3}">${v}h</text>`).join('') +
+    h.map((d, i) => `<rect x="${pad + i * bw + 3}" y="${y(d.needH || 0)}" width="${bw - 6}" height="${110 - y(d.needH || 0)}" rx="3" fill="#3a423e"/>
+      <rect x="${pad + i * bw + 6}" y="${y(d.sleepH || 0)}" width="${bw - 12}" height="${110 - y(d.sleepH || 0)}" rx="2" fill="var(--blue)"/>`).join('') +
+    axisLabels(h, W, pad, 125);
+  // HRV
+  const hv = h.map((d) => d.hrv), lo = Math.min(...hv) * 0.9, hi = Math.max(...hv) * 1.05;
+  const yy = (v) => 90 - ((v - lo) / (hi - lo)) * 80;
+  const pts = h.map((d, i) => `${pad + (i + 0.5) * bw},${yy(d.hrv)}`).join(' ');
+  const mean = hv.reduce((a, b) => a + b, 0) / hv.length;
+  $('hrvAvg').textContent = `Ø ${Math.round(mean)} ms`;
+  $('hrvChart').innerHTML = `<line x1="${pad}" x2="${W}" y1="${yy(mean)}" y2="${yy(mean)}" stroke="#3a423e" stroke-dasharray="4 4"/>
+    <polyline points="${pts}" fill="none" stroke="var(--green)" stroke-width="2.5" stroke-linejoin="round"/>` +
+    h.map((d, i) => `<circle cx="${pad + (i + 0.5) * bw}" cy="${yy(d.hrv)}" r="3" fill="var(--green)"/>`).join('') +
+    `<text x="0" y="${yy(hi) + 10}">${Math.round(hi)}</text><text x="0" y="${yy(lo)}">${Math.round(lo)}</text>` +
+    axisLabels(h, W, pad, 106);
+}
+
+async function load() {
+  if (!PIN) return askPin();
+  show('pinView', false);
+  show('mainView'); show('loading');
+  let d;
+  try { d = await api('/api/data'); } catch (e) {
+    if (e.message !== 'pin') { show('loading', false); $('morningCard').innerHTML = `<div class="kicker">Fehler</div><p>${esc(e.message)}</p>`; show('morningCard'); }
+    return;
+  }
+  show('loading', false);
+  if (!d.connected) { show('mainView', false); show('connectView'); return; }
+  show('connectView', false);
+  const rec = d.history.length ? d.history[d.history.length - 1].recovery : 0;
+  renderMorning(d.morning, rec);
+  const hour = new Date().getHours();
+  if (hour >= 15 || params.get('b') === 'evening') renderEvening(d.evening);
+  if (d.history.length) charts(d.history);
+  $('devices').textContent = d.pushDevices ? `${d.pushDevices} Gerät${d.pushDevices > 1 ? 'e' : ''}` : '';
+  if (params.get('b') === 'evening') $('eveningCard').scrollIntoView();
+  setupPush();
+}
+
+// ---------- Push ----------
+const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+async function setupPush() {
+  if (!('serviceWorker' in navigator)) return;
+  const reg = await navigator.serviceWorker.register('/sw.js');
+  if (!('PushManager' in window) || !standalone) {
+    show('installHint', /iPhone|iPad/.test(navigator.userAgent) && !standalone);
+    if (!('PushManager' in window) && standalone) $('pushStatus').textContent = 'Push wird hier nicht unterstützt (iOS 16.4 oder neuer nötig).';
+    return;
+  }
+  const existing = await reg.pushManager.getSubscription();
+  show('pushBtn', !existing || Notification.permission !== 'granted');
+  if (existing && Notification.permission === 'granted') {
+    $('pushStatus').textContent = '✅ Push ist auf diesem Gerät aktiv.';
+    api('/api/push/subscribe', { method: 'POST', body: JSON.stringify(existing) }).catch(() => {});
+  }
+}
+
+function b64ToBytes(b64) {
+  const s = atob((b64 + '='.repeat((4 - (b64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(s, (c) => c.charCodeAt(0));
+}
+
+$('pushBtn').onclick = async () => {
+  $('pushBtn').disabled = true;
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') throw new Error('Benachrichtigungen wurden nicht erlaubt. Ändern in Einstellungen → Mitteilungen → Briefing.');
+    const reg = await navigator.serviceWorker.ready;
+    const { publicKey } = await (await fetch('/api/push/key')).json();
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(publicKey) });
+    const r = await api('/api/push/subscribe', { method: 'POST', body: JSON.stringify(sub) });
+    $('pushStatus').textContent = '✅ Push aktiv. Tipp: Jetzt einmal „Test: Morgen“ drücken.';
+    $('devices').textContent = `${r.devices} Gerät${r.devices > 1 ? 'e' : ''}`;
+    show('pushBtn', false);
+  } catch (e) {
+    $('pushStatus').textContent = e.message;
+  } finally { $('pushBtn').disabled = false; }
+};
+
+async function test(type) {
+  $('pushStatus').textContent = 'Sende…';
+  try {
+    const r = await api('/api/push/test?type=' + type, { method: 'POST' });
+    $('pushStatus').textContent = r.total ? `Gesendet an ${r.sent} von ${r.total} Gerät(en).` : 'Noch kein Gerät für Push angemeldet.';
+  } catch (e) { $('pushStatus').textContent = e.message; }
+}
+$('testMorning').onclick = () => test('morning');
+$('testEvening').onclick = () => test('evening');
+
+load();
+</script>
+</body>
+</html>
